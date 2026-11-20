@@ -1,0 +1,83 @@
+customusername="cris"
+
+CACHE_DIR="$HOME/.cache/bash/scripts"
+[ ! -d "$CACHE_DIR" ] && mkdir -p "$CACHE_DIR"
+
+_prompt_pwd() {
+  pwd_depth=$(echo -n "$PWD" | tr -cd "/" | wc -c)
+  if [ $pwd_depth -ge 3 ]; then
+    echo "../$(echo "$PWD" | rev | cut -d/ -f1-2 | rev)"
+  else
+    echo "$PWD" | sed "s|$HOME|~|"
+  fi
+}
+
+if [ "$EUID" -eq 0 ]; then
+  PS1="\[\033[31m\]$customusername\[\033[0m\] \[\033[32m\]$(_prompt_pwd)\[\033[0m\] # "
+else
+  PS1="\[\033[33m\]$customusername\[\033[0m\] \[\033[32m\]$(_prompt_pwd)\[\033[0m\] $ "
+fi
+
+export HISTFILE="$HOME/.history"
+export HISTSIZE=1000
+export SAVEHIST=1000000
+
+nvimconfig="$HOME/.config/nvim"
+nvimdir="$HOME/.nvim"
+
+seteditor() {
+  if command -v "$1" > /dev/null 2>&1; then
+    > /data/data/com.termux/files/usr/etc/editor <<< "$1"
+    exec $SHELL
+  else
+    echo "ts does not exist twin"
+  fi
+}
+
+shopt -s histappend
+shopt -s cmdhist
+shopt -s cdspell
+shopt -s autocd
+
+bind '"\C-[A": history-search-backward'
+bind '"\C-[B": history-search-forward'
+bind '"\C-H": backward-kill-word'
+
+bind '"\C-[1;5D": backward-word'
+bind '"\C-[1;5C": forward-word'
+
+bind '"\C-[[H": beginning-of-line'
+bind '"\C-[[F": end-of-line'
+
+alias v="vim"
+alias ffmpeg="ffmpeg -hide_banner"
+alias exa="eza --icons"
+alias sl="ls"
+alias l="ls"
+alias ls="exa"
+alias tree="exa --tree"
+alias la="exa -a"
+alias ll="exa -l"
+alias lla="exa -la"
+alias cls="clear"
+alias gcl="git clone"
+alias bashrc="$EDITOR $HOME/.bashrc"
+alias rsh="exec $SHELL"
+alias cat="bat"
+alias cd="z"
+alias reload="exec bash"
+alias tcopy="termux-clipboard-set"
+alias tpaste="termux-clipboard-get"
+alias pbcopy="termux-clipboard-set"
+alias pbpaste="termux-clipboard-get"
+
+[[ ! -f $CACHE_DIR/fzf.bash ]] && {
+  fzf --bash > $CACHE_DIR/fzf.bash
+}
+[[ ! -f $CACHE_DIR/zoxide.bash ]] && {
+  zoxide init bash > $CACHE_DIR/zoxide.bash
+}
+
+[ -f "$CACHE_DIR/zoxide.bash" ] && source "$CACHE_DIR/zoxide.bash"
+[ -f "$CACHE_DIR/fzf.bash" ] && source "$CACHE_DIR/fzf.bash"
+

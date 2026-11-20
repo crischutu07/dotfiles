@@ -1,3 +1,2 @@
-# .dotfiles
-My dotfiles for Termux..
-
+# dotfiles
+My dotfiles for cool terminal stuff

@@ -1,0 +1,200 @@
+# crischutu07's zshrc
+# This zshrc uses zinit with turbo mode for fast startup.
+# Required pkgs: bat fzf eza ffmpeg git
+
+customusername="cris"
+
+autoload -U colors && colors
+
+PS1="%(!.%{$fg[red]%}$customusername.%{$fg[yellow]%}$customusername) %{$fg[green]%}%(3~|../|)%2~%{$reset_color%} %(!.#.%\>) "
+nonzinit_prefix="m:"
+
+# Annexes are loaded synchronously (they extend zinit itself)
+zinit_annexes=(
+  zdharma-continuum/zinit-annex-as-monitor
+  zdharma-continuum/zinit-annex-bin-gem-node
+  zdharma-continuum/zinit-annex-patch-dl
+  zdharma-continuum/zinit-annex-rust
+)
+
+# All user plugins deferred via turbo (loaded after first prompt renders)
+# IMPORTANT: z-shell/F-Sy-H must remain last - it wraps all ZLE widgets
+plugins=(
+  zsh-users/zsh-history-substring-search
+  "m:zsh-autosuggestions/zsh-autosuggestions.zsh"
+  z-shell/F-Sy-H
+)
+
+
+CACHE_DIR="$HOME/.cache/zsh/scripts"
+
+if [ ! -d "$CACHE_DIR" ]; then
+  mkdir -p "$CACHE_DIR"
+fi
+
+##
+## zinit bootstrap
+##
+if [[ ! -f $HOME/.local/share/zinit/zinit.git/zinit.zsh ]]; then
+    print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
+    command mkdir -p "$HOME/.local/share/zinit" && command chmod g-rwX "$HOME/.local/share/zinit"
+    command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" && \
+        print -P "%F{33} %F{34}Installation successful.%f%b" || \
+        print -P "%F{160} The clone has failed.%f%b"
+fi
+
+source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
+autoload -Uz _zinit
+(( ${+_comps} )) && _comps[zinit]=_zinit
+
+# Load annexes synchronously (zinit needs them before any plugin loads)
+zinit light-mode for ${zinit_annexes[@]}
+unset zinit_annexes
+
+# Set before zsh-autosuggestions turbo-loads (it reads this on init)
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
+_fsy_h=""
+for i in "${plugins[@]}"; do
+  if [[ "${i:0:2}" == "$nonzinit_prefix" ]]; then
+    # Local plugin: defer via zinit snippet
+    zinit ice wait lucid
+    zinit snippet "$HOME/.zsh/plugins/${i:2}"
+  elif [[ "$i" == "z-shell/F-Sy-H" ]]; then
+    # Store F-Sy-H for last-position load below
+    _fsy_h="$i"
+  elif [[ "$i" == "zsh-users/zsh-history-substring-search" ]]; then
+    # Needs atload to fire _history_substring_search_config after plugin sources
+    zinit ice wait lucid
+    zinit light "$i"
+  else
+    zinit ice wait lucid
+    zinit light "$i"
+  fi
+done
+unset i
+
+# substring search keybind
+bindkey '^[[A' up-line-or-search
+bindkey '^[[B' down-line-or-search
+
+for key ('k') bindkey -M vicmd ${key} history-substring-search-up
+for key ('j') bindkey -M vicmd ${key} history-substring-search-down
+unset key
+
+# F-Sy-H loads last so it can wrap all other ZLE widgets correctly
+[[ -n "$_fsy_h" ]] && { zinit ice wait lucid; zinit light "$_fsy_h" }
+unset _fsy_h plugins
+
+autoload -Uz compinit bashcompinit
+if [[ -n $HOME/.zcompdump(#qN.mh+24) ]]; then
+  # Dump is older than 24h: full rebuild
+  compinit -d $HOME/.zcompdump
+  # Compile to bytecode; suppress harmless warnings on Termux
+  { zcompile $HOME/.zcompdump } 2>/dev/null
+else
+  # Dump is fresh: skip security scan (-C), just load from cache
+  compinit -C -d $HOME/.zcompdump
+fi
+bashcompinit
+
+
+##
+## 4. Everything else: functions, variables, options, aliases, fzf/zoxide
+##
+
+# zstyles
+
+zstyle ':completion:*' menu select
+# use full alias
+zstyle ':completion:*' completer _expand_alias _complete _ignored
+
+## Functions
+seteditor() {
+  [ ! -d "$PREFIX/etc/alternatives" ] &&
+    mkdir -p "$PREFIX/etc/alternatives" 2>/dev/null
+
+  if (( $+commands[$1] )); then
+    ln -sf "$(whence -p $1)" "$PREFIX/etc/alternatives/editor" 
+  else
+    echo "not a command: $1"
+  fi
+}
+
+## Variables
+export HISTFILE="$HOME/.history"
+export HISTSIZE=1000
+export SAVEHIST=1000000
+
+nvimconfig="$HOME/.config/nvim"
+nvimdir="$HOME/.nvim"
+
+## Quality-of-Life options
+bindkey -v
+
+setopt HIST_IGNORE_ALL_DUPS
+setopt INTERACTIVE_COMMENTS
+setopt INC_APPEND_HISTORY
+setopt autocd
+
+WORDCHARS=${WORDCHARS//[\/]}
+
+zmodload -F zsh/terminfo +p:terminfo
+autoload -U up-line-or-beginning-search
+autoload -U down-line-or-beginning-search
+
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+
+bindkey "^[[H" beginning-of-line
+bindkey "^[[F" end-of-line
+bindkey "^H" vi-backward-kill-word
+
+bindkey "^[[1;5D" vi-backward-word
+bindkey "^[[1;5C" vi-forward-word
+
+## Aliases
+alias v="vim"
+alias ffmpeg="ffmpeg -hide_banner"
+# eza old binary name
+alias exa="eza --icons=always"
+
+alias sl="ls"
+alias l="ls"
+
+alias ls="exa"
+alias tree="exa --tree --ignore-glob='node_modules'"
+alias la="exa -a"
+alias ll="exa -l"
+alias lla="exa -la"
+
+alias cls="clear"
+alias gcl="git clone"
+alias zshrc="$EDITOR $HOME/.zshrc"
+alias rsh="exec $SHELL"
+alias cat="bat"
+alias cd="z"
+alias reload="exec zsh"
+# termux stuff
+alias tcopy="termux-clipboard-set"
+alias tpaste="termux-clipboard-get"
+# iOS alias
+alias pbcopy="termux-clipboard-set"
+alias pbpaste="termux-clipboard-get"
+
+## fzf / zoxide (cached init scripts)
+[[ ! -f $CACHE_DIR/fzf.zsh ]] || {
+  fzf --zsh > $CACHE_DIR/fzf.zsh
+}
+[[ ! -f $CACHE_DIR/zoxide.zsh ]] || {
+  zoxide init zsh > $CACHE_DIR/zoxide.zsh
+}
+
+source $CACHE_DIR/fzf.zsh
+source $CACHE_DIR/zoxide.zsh
+
+export GPG_TTY=$(tty)
+# Add to ~/.zshrc
