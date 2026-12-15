@@ -81,3 +81,8 @@ alias pbpaste="termux-clipboard-get"
 [ -f "$CACHE_DIR/zoxide.bash" ] && source "$CACHE_DIR/zoxide.bash"
 [ -f "$CACHE_DIR/fzf.bash" ] && source "$CACHE_DIR/fzf.bash"
 
+
+case ":$PATH:" in
+  *":$HOME/.bun/bin:"*) ;;
+  *) export PATH="$HOME/.bun/bin:$PATH" ;;
+esac

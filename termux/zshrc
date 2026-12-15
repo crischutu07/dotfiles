@@ -1,6 +1,6 @@
 # crischutu07's zshrc
 # This zshrc uses zinit with turbo mode for fast startup.
-# Required pkgs: bat fzf eza ffmpeg git
+# Required pkgs: bat fzf eza ffmpeg git zoxide
 
 customusername="cris"
 
